@@ -1,0 +1,40 @@
+{
+  "name": "pixi-template",
+  "private": true,
+  "version": "0.1.0",
+  "type": "commonjs",
+  "scripts": {
+    "dev": "webpack serve --mode development --config webpack.config.js",
+    "build": "webpack --mode production --config webpack.config.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix"
+  },
+  "dependencies": {
+    "@dimforge/rapier2d-compat": "^0.17.2",
+    "@pixi/ui": "^2.3.2",
+    "@tweenjs/tween.js": "^25.0.0",
+    "pixi.js": "8.14.3",
+    "rxjs": "^7.8.2",
+    "stats.js": "^0.17.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.2",
+    "@types/stats.js": "^0.17.4",
+    "@typescript-eslint/eslint-plugin": "^8.53.1",
+    "@typescript-eslint/parser": "^8.53.1",
+    "copy-webpack-plugin": "^12.0.2",
+    "eslint": "^9.39.2",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.0.0",
+    "html-webpack-plugin": "^5.6.3",
+    "prettier": "^3.4.2",
+    "ts-loader": "^9.5.2",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.53.1",
+    "webpack": "^5.97.1",
+    "webpack-cli": "^5.1.4",
+    "webpack-dev-server": "^5.2.0"
+  }
+}
