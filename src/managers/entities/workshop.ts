@@ -1,9 +1,10 @@
+import { Texture } from 'pixi.js';
 import { CITY_TIER } from '../../configs/city.config';
 import { WORKSHOP_SIZE } from '../../configs/workshop.config';
 import { BASE_DURATION, BASE_UNIT } from '../../configs/world.config';
 import type { SpatialClientLike, SpatialHash } from '../../utils/spatial-hash';
 import type { City } from './city';
-import type { HashablePoolable, WorkshopEntityType } from './types';
+import { EntityType, HashablePoolable, ParticleClient, WorkshopEntityType } from './types';
 import { workerEntities, workshopEntities } from './types';
 import { WorkshopWorker } from './worker';
 
@@ -13,19 +14,21 @@ export class Workshop implements HashablePoolable {
   private _workers: WorkshopWorker[] = [];
 
   constructor(
-    private _spatialHash: SpatialHash,
+    textureCache: Record<EntityType, Texture>,
+    private _spatialHash: SpatialHash<ParticleClient>,
     city: City,
     public readonly type: WorkshopEntityType,
     public tier: number,
     offsetRotation: number
   ) {
     this.client = this._spatialHash.createNewClient(
-      [
-        city.client.position[0] + Math.cos(offsetRotation) * tier * BASE_UNIT,
-        city.client.position[1] + Math.sin(offsetRotation) * tier * BASE_UNIT
-      ],
-      [WORKSHOP_SIZE, WORKSHOP_SIZE],
-      this
+      new ParticleClient(
+        textureCache[type],
+        city.client.x + Math.cos(offsetRotation) * tier * BASE_UNIT,
+        city.client.y + Math.sin(offsetRotation) * tier * BASE_UNIT,
+        [WORKSHOP_SIZE, WORKSHOP_SIZE],
+        this
+      )
     );
     const workerType = workerEntities[workshopEntities.indexOf(this.type)];
 
@@ -35,6 +38,7 @@ export class Workshop implements HashablePoolable {
     for (let i = 0; i < workerCount; i++) {
       this._workers.push(
         new WorkshopWorker(
+          textureCache,
           this._spatialHash,
           workerType,
           this,

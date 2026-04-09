@@ -2,6 +2,7 @@ import { Circle } from 'pixi.js';
 import { SpatialHash } from '../utils/spatial-hash';
 import { AbstractScene } from './abstract-scene';
 import { World } from './world';
+import { ParticleClient } from '../managers/entities/types';
 
 const DEFAULT_VIEWPORT = 105;
 const MAX_ZOOM = 1;
@@ -13,7 +14,7 @@ const EXTRA_FIND_MARGIN = 0;
 export class Camera extends AbstractScene {
     public title = 'camera';
 
-    private _spatialHash: SpatialHash = SpatialHash.instance;
+    private _spatialHash: SpatialHash<ParticleClient> = SpatialHash.instance;
 
     private _world: World = new World();
 

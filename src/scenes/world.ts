@@ -1,6 +1,6 @@
 import { Container, Particle, ParticleContainer, Rectangle, Texture } from 'pixi.js';
 
-import type { EntityType, WorkerEntityType } from '../managers/entities/types';
+import type { EntityType, ParticleClient, WorkerEntityType } from '../managers/entities/types';
 import { entityTypes, workerEntities } from '../managers/entities/types';
 import type { TrackingArray, SpatialClientLike } from '../utils/spatial-hash';
 import { WORKSHOP_TIER_MAX } from '../configs/workshop.config';
@@ -13,31 +13,15 @@ interface TierObject {
   containers: Record<EntityType, CountingParticleContainer>;
 }
 
-class NodedParticle extends Particle {
-  public next?: NodedParticle;
-  constructor(texture: Texture) {
-    super({ texture, anchorX: 0.5, anchorY: 0.5 });
-  }
-}
-
 class CountingParticleContainer extends ParticleContainer {
   public count: number = 0;
 }
 
 export class World extends Container {
-  private readonly _textures: Record<EntityType, Texture>;
-  private _poolHead?: NodedParticle;
   private readonly _tiers: TierObject[] = [];
 
   constructor() {
     super();
-
-    const textures = {} as Record<EntityType, Texture>;
-    for (let i = 0, length = entityTypes.length; i < length; i++) {
-      const type = entityTypes[i];
-      textures[type] = Texture.from(type);
-    }
-    this._textures = textures;
 
     for (let tier = WORKSHOP_TIER_MAX; tier >= 0; tier--) {
       const tierObject = this.buildTier(tier);
@@ -46,7 +30,7 @@ export class World extends Container {
     }
   }
 
-  populateWorld(clients: TrackingArray<SpatialClientLike>): void {
+  populateWorld(clients: TrackingArray<ParticleClient>): void {
     this.resetContainerCounters();
     this.manageClients(clients);
     this.tidyUpContainers();
@@ -89,12 +73,11 @@ export class World extends Container {
     }
   }
 
-  private manageClients(clients: TrackingArray<SpatialClientLike>): void {
-    let client: SpatialClientLike;
+  private manageClients(clients: TrackingArray<ParticleClient>): void {
+    let client: ParticleClient;
     let tier: number;
     let type: EntityType;
     let container: CountingParticleContainer;
-    let particle: NodedParticle;
 
     for (let i = 0; i < clients.tracked; i++) {
       client = clients[i];
@@ -102,15 +85,7 @@ export class World extends Container {
       type = client.owner.type;
       container = this._tiers[tier].containers[type];
 
-      particle = container.particleChildren[container.count] as NodedParticle;
-      if (!particle) {
-        particle = this.getParticle(type);
-        container.particleChildren.push(particle);
-      } else {
-        particle.texture = this._textures[type];
-      }
-      particle.x = client.position[0];
-      particle.y = client.position[1];
+      container.particleChildren[container.count] = client;
 
       container.count++;
     }
@@ -120,39 +95,13 @@ export class World extends Container {
     for (let tier = 0; tier < this._tiers.length; tier++) {
       const { buildingContainer, workerContainer } = this._tiers[tier];
 
-      let particles = buildingContainer.particleChildren as NodedParticle[];
-      let lenght = particles.length;
-      for (let i = buildingContainer.count; i < lenght; i++) {
-        this.restoreParticle(particles[i]);
-      }
+      let particles = buildingContainer.particleChildren;
       particles.length = buildingContainer.count;
       buildingContainer.update();
 
-      particles = workerContainer.particleChildren as NodedParticle[];
-      lenght = particles.length;
-      for (let i = workerContainer.count; i < lenght; i++) {
-        this.restoreParticle(particles[i]);
-      }
+      particles = workerContainer.particleChildren;
       particles.length = workerContainer.count;
       workerContainer.update();
     }
-  }
-
-  private getParticle(type: EntityType): NodedParticle {
-    let particle = this._poolHead;
-
-    if (particle) {
-      this._poolHead = particle.next;
-      particle.next = undefined;
-      particle.texture = this._textures[type];
-      return particle;
-    }
-
-    return new NodedParticle(this._textures[type]);
-  }
-
-  private restoreParticle(particle: NodedParticle) {
-    particle.next = this._poolHead;
-    this._poolHead = particle;
   }
 }

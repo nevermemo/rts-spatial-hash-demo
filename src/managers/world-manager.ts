@@ -1,11 +1,14 @@
-import type { Ticker } from 'pixi.js';
-import { SpatialHash } from '../utils/spatial-hash';
+import { Texture, Ticker } from 'pixi.js';
+
 import { City } from './entities/city';
 import { AbstractManager } from './abstract-manager';
 import { WORLD_HALF_SIZE } from '../configs/world.config';
+import { EntityType, entityTypes, ParticleClient } from './entities/types';
+
+import { SpatialHash } from '../utils/spatial-hash';
 
 export class WorldManager extends AbstractManager {
-  private _spatialHash: SpatialHash;
+  private _spatialHash: SpatialHash<ParticleClient>;
   private _totalMS: number = 0;
 
   private _cities: City[] = [];
@@ -20,7 +23,14 @@ export class WorldManager extends AbstractManager {
       [100, 100]
     );
 
-    this._cities.push(new City(this._spatialHash, [0, 0]));
+    const textures = {} as Record<EntityType, Texture>;
+    for (let i = 0, length = entityTypes.length; i < length; i++) {
+      const type = entityTypes[i];
+      textures[type] = Texture.from(type);
+    }
+    console.log(textures);
+
+    this._cities.push(new City(textures, this._spatialHash, 0, 0));
 
     console.log(`Entity count: ${this._spatialHash.clientCount}`);
   }

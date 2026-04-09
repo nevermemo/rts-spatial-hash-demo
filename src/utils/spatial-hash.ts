@@ -1,7 +1,9 @@
+import { Particle, Texture } from 'pixi.js';
 import type { HashablePoolable } from '../managers/entities/types';
 
 export interface SpatialClientLike {
-  readonly position: number[];
+  x: number;
+  y: number;
   readonly dimensions: number[];
   readonly cells: {
     readonly min: number[];
@@ -12,7 +14,7 @@ export interface SpatialClientLike {
   readonly owner: HashablePoolable;
 }
 
-interface SpatialNode {
+export interface SpatialNode {
   prev?: SpatialNode;
   next?: SpatialNode;
   client: SpatialClientLike;
@@ -43,8 +45,8 @@ const maxCellIndex = [0, 0];
 
 const tempFindNear = new TrackingArray<SpatialClientLike>();
 
-export class SpatialHash {
-  public static instance: SpatialHash;
+export class SpatialHash<T extends SpatialClientLike> {
+  public static instance: SpatialHash<any>;
 
   private _cells: Array<Array<SpatialNode | undefined>>;
   private _dimensions: number[];
@@ -67,27 +69,15 @@ export class SpatialHash {
     return this._clientCount;
   }
 
-  createNewClient(position: number[], dimensions: number[], owner: HashablePoolable): SpatialClientLike {
-    const client: SpatialClientLike = {
-      position,
-      dimensions,
-      cells: {
-        min: [-1, -1],
-        max: [-1, -1],
-        nodes: new TrackingArray<TrackingArray<SpatialNode>>()
-      },
-      queryId: -1,
-      owner
-    };
-
+  createNewClient(client: T): T {
     this.insert(client);
     this._clientCount++;
 
     return client;
   }
 
-  updateClient(client: SpatialClientLike): void {
-    const [x, y] = client.position;
+  updateClient(client: T): void {
+    const { x, y } = client;
     const [w, h] = client.dimensions;
 
     tempXYArray[0] = x - w / 2;
@@ -187,8 +177,8 @@ export class SpatialHash {
   findNear(
     position: number[],
     dimensions: number[],
-    output: TrackingArray<SpatialClientLike> = tempFindNear.clear()
-  ): TrackingArray<SpatialClientLike> {
+    output: TrackingArray<T> = tempFindNear.clear() as TrackingArray<T>
+  ): TrackingArray<T> {
     const [x, y] = position;
     const [w, h] = dimensions;
 
@@ -202,14 +192,14 @@ export class SpatialHash {
     const clients = output;
     const queryId = this._queryIds++;
 
-    let v: SpatialClientLike;
+    let v: T;
     let head: SpatialNode | undefined;
     for (let x = minCellIndex[0], xn = maxCellIndex[0]; x <= xn; ++x) {
       for (let y = minCellIndex[1], yn = maxCellIndex[1]; y <= yn; ++y) {
         head = this._cells[x][y];
 
         while (head) {
-          v = head.client;
+          v = head.client as T;
           head = head.next;
 
           if (v.queryId !== queryId) {
@@ -222,7 +212,7 @@ export class SpatialHash {
     return clients;
   }
 
-  removeClient(client: SpatialClientLike): void {
+  removeClient(client: T): void {
     const i1 = client.cells.min;
     const i2 = client.cells.max;
 
@@ -272,8 +262,8 @@ export class SpatialHash {
     output[1] = Math.floor(y * (this._dimensions[1] - 1));
   }
 
-  private insert(client: SpatialClientLike): void {
-    const [x, y] = client.position;
+  private insert(client: T): void {
+    const { x, y } = client;
     const [w, h] = client.dimensions;
 
     tempXYArray[0] = x - w / 2;
@@ -328,7 +318,7 @@ export class SpatialHash {
     client.cells.max[1] = maxCellIndex[1];
   }
 
-  private clearClientNodes(client: SpatialClientLike): void {
+  private clearClientNodes(client: T): void {
     const nodes = client.cells.nodes;
     const count = nodes.tracked;
     for (let i = 0; i < count; i++) {

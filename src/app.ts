@@ -1,4 +1,4 @@
-import type { Ticker, AssetsManifest} from 'pixi.js';
+import type { Ticker, AssetsManifest } from 'pixi.js';
 import { Application, Assets, Container } from 'pixi.js';
 import Stats from 'stats.js';
 
@@ -46,12 +46,13 @@ export class App {
   }
 
   async init(sceneConfigs: SceneConfig[] = [], managers: ManagerList = {}): Promise<void> {
-    this._managers = managers;
-    for (const managerName in this._managers) {
-      this._managers[managerName].getInstance(); // Initialize managers
-    }
-
     return this.loadAssetsFromManifest()
+      .then(() => {
+        this._managers = managers;
+        for (const managerName in this._managers) {
+          this._managers[managerName].getInstance(); // Initialize managers
+        }
+      })
       .then(() =>
         this._pixiApp.init({
           resizeTo: window,
