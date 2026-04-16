@@ -55,17 +55,21 @@ export class App {
       .then(() =>
         this._pixiApp.init({
           resizeTo: window,
-          background: '#000000',
+          backgroundAlpha: 0,
           antialias: true
         })
       )
       .then(async () => {
         const { canvas, stage, renderer, ticker } = this._pixiApp;
-        ticker.maxFPS = 60;
+        ticker.maxFPS = 120;
 
         document.body.append(canvas);
         document.body.append(this._stats.dom);
         canvas.oncontextmenu = () => false;
+        canvas.style.position = 'absolute';
+        canvas.style.inset = '0';
+        canvas.style.zIndex = '1';
+        canvas.style.display = 'block';
 
         renderer.on('resize', (w, h) => this.resize(w, h));
         ticker.add(t => this.update(t));

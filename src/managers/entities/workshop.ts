@@ -17,7 +17,8 @@ export class Workshop implements HashablePoolable {
     city: City,
     public readonly type: WorkshopEntityType,
     public tier: number,
-    offsetRotation: number
+    offsetRotation: number,
+    random: () => number
   ) {
     this.client = this._spatialHash.createNewClient(
       [
@@ -31,7 +32,7 @@ export class Workshop implements HashablePoolable {
 
     const tierGap = tier - CITY_TIER;
     const workerCount = 2 * tierGap;
-    const initialOffset = BASE_DURATION * Math.random();
+    const initialOffset = BASE_DURATION * random();
     for (let i = 0; i < workerCount; i++) {
       this._workers.push(
         new WorkshopWorker(

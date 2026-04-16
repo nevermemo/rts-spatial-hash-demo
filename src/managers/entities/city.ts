@@ -11,15 +11,18 @@ export class City implements HashablePoolable {
   public readonly tier: number = CITY_TIER;
 
   private _workshops: Workshop[] = [];
+  private readonly _random: () => number;
 
   constructor(
     private _spatialHash: SpatialHash,
-    position: number[]
+    position: number[],
+    random: () => number
   ) {
+    this._random = random;
     this.client = this._spatialHash.createNewClient(position, [CITY_SIZE, CITY_SIZE], this);
 
     for (let tier = CITY_TIER + 1; tier <= WORKSHOP_TIER_MAX; tier++) {
-      const startingOffset = Math.random() * 2 * Math.PI;
+      const startingOffset = this._random() * 2 * Math.PI;
       for (let i = 0; i < tier * 2; i++) {
         this._workshops.push(this.createWorkshop(tier, startingOffset + (i * Math.PI) / tier));
       }
@@ -33,7 +36,7 @@ export class City implements HashablePoolable {
   }
 
   createWorkshop(tier: number, offsetRotation: number): Workshop {
-    const type = workshopEntities[Math.floor(Math.random() * workshopEntities.length)];
-    return new Workshop(this._spatialHash, this, type, tier, offsetRotation);
+    const type = workshopEntities[Math.floor(this._random() * workshopEntities.length)];
+    return new Workshop(this._spatialHash, this, type, tier, offsetRotation, this._random);
   }
 }
